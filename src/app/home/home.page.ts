@@ -15,7 +15,7 @@ import { AlertController, ToastController, LoadingController, ModalController } 
 // ─────────────────────────────────────────────────────────────────────────────
 import { addIcons } from 'ionicons';
 import {
-  star, sunny, cloudUploadOutline, restaurantOutline,
+  cloudUploadOutline, restaurantOutline,
   closeCircleOutline, searchOutline, filterOutline, trashOutline,
   globeOutline, warningOutline, informationCircleOutline,
   downloadOutline, lockClosedOutline, addOutline, arrowUpOutline, arrowDownOutline,
@@ -112,7 +112,7 @@ export class HomePage {
   // ─────────────────────────────────────────────────────────────────────────
   constructor() {
     addIcons({
-      star, sunny, cloudUploadOutline, restaurantOutline,
+      cloudUploadOutline, restaurantOutline,
       closeCircleOutline, searchOutline, filterOutline, trashOutline,
       globeOutline, warningOutline, informationCircleOutline,
       downloadOutline, lockClosedOutline, addOutline, arrowUpOutline, arrowDownOutline,
@@ -281,14 +281,14 @@ export class HomePage {
       const lista = await this.restauranteService.getAll();
       this.restaurantesCargados.set(lista);
       this.estadoCarga.set('');
-      await this.mostrarToast(`✅ ${lista.length} restaurantes cargados`, 'success');
+      await this.mostrarToast(`${lista.length} restaurantes cargados`, 'success');
 
     } catch (error: any) {
       console.error('Error al cargar datos:', error);
       this.estadoCarga.set('');
       const msg = error?.code === 'permission-denied'
-        ? '❌ Sin permisos en Firebase. Revisa las reglas de seguridad.'
-        : '❌ Error al cargar datos. Revisa tu conexión a internet.';
+        ? 'Sin permisos en Firebase. Revisa las reglas de seguridad.'
+        : 'Error al cargar datos. Revisa tu conexión a internet.';
       await this.mostrarToast(msg, 'danger');
     } finally {
       // finally siempre se ejecuta, haya error o no
@@ -299,7 +299,7 @@ export class HomePage {
   /** Muestra un diálogo de confirmación antes de iniciar la importación */
   async confirmarImportacion() {
     const alert = await this.alertCtrl.create({
-      header: '⚠️ Confirmar actualización',
+      header: 'Confirmar actualización',
       message: `Esta acción borrará <strong>${this.restaurantes.length} restaurantes</strong>
                 actuales y los reemplazará con los datos del archivo local. ¿Deseas continuar?`,
       buttons: [
@@ -330,15 +330,15 @@ export class HomePage {
 
       await loading.dismiss();
       this.estadoImportacion.set('');
-      await this.mostrarToast('✅ Restaurantes actualizados correctamente', 'success');
+      await this.mostrarToast('Restaurantes actualizados correctamente', 'success');
 
     } catch (error: any) {
       await loading.dismiss();
       console.error('Error al importar JSON:', error);
       this.estadoImportacion.set('');
       const msg = error?.code === 'permission-denied'
-        ? '❌ Sin permisos en Firebase. Revisa las reglas de seguridad.'
-        : '❌ Error al actualizar. Revisa tu conexión a internet.';
+        ? 'Sin permisos en Firebase. Revisa las reglas de seguridad.'
+        : 'Error al actualizar. Revisa tu conexión a internet.';
       await this.mostrarToast(msg, 'danger');
     } finally {
       this.importando.set(false);
@@ -429,21 +429,12 @@ export class HomePage {
   }
 
   // ─────────────────────────────────────────────────────────────────────────
-  // MÉTODOS DE UTILIDAD — Transformaciones de datos para el HTML
-  // Array.from({ length: n }) crea un array de n elementos.
-  // Se usa para repetir iconos (estrellas/soles) con *ngFor en la vista.
+  // MÉTODOS DE UTILIDAD — Distinciones para la tabla
   // ─────────────────────────────────────────────────────────────────────────
 
-  /** Devuelve un array de n elementos para iterar n estrellas Michelin en el HTML */
-  estrellasMichelin(r: Restaurante): number[] {
-    const count = Number(r.michelinStar) || 0;
-    return Array.from({ length: count }, (_, i) => i);
-  }
-
-  /** Devuelve un array de n elementos para iterar n soles Repsol en el HTML */
-  repsolSoles(r: Restaurante): number[] {
-    const n = Number(r.repsolSun) || 0;
-    return Array.from({ length: n }, (_, i) => i);
+  cantidadDistinciones(valor: string): number {
+    const cantidad = Number(valor);
+    return Number.isFinite(cantidad) && cantidad > 0 ? Math.floor(cantidad) : 0;
   }
 
   // ─────────────────────────────────────────────────────────────────────────

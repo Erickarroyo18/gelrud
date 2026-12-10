@@ -41,7 +41,6 @@ export class InformeService {
     imagenesGraficos: Record<string, string>,
     filtros: FiltrosInforme
   ): Promise<void> {
-    // TODO DONE - Coordinar la construcción del HTML, la petición HTTP y la descarga.
     // La plantilla se mantiene en otro servicio para que el código HTTP no
     // quede mezclado con el marcado y el CSS del informe.
     const html = this.informeHtmlService.construirHTML(restaurantes, imagenesGraficos, filtros);
@@ -54,7 +53,6 @@ export class InformeService {
       throw new Error('El servidor no devolvió un PDF válido.');
     }
 
-    // TODO DONE- Descargar el Blob recibido con un nombre de archivo identificable.
     // El nombre incluye la fecha para que los informes descargados sean fáciles
     // de identificar y no se sobrescriban accidentalmente.
     this.descargarBlob(blob, `informe_restaurantes_${new Date().toISOString().slice(0, 10)}.pdf`);
@@ -72,10 +70,12 @@ export class InformeService {
     // El enlace debe estar en el DOM para que el navegador inicie la descarga.
     // Se elimina después del clic porque ya no es necesario mantenerlo visible.
     document.body.appendChild(a);
-    a.click();
-    a.remove();
-    // Revocar demasiado pronto puede producir un archivo corrupto o no
-    // admitido; se espera un instante para dar tiempo al navegador a leerlo.
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    try {
+      a.click();
+    } finally {
+      a.remove();
+      // Da tiempo al navegador a iniciar la descarga antes de revocar la URL.
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
   }
 }

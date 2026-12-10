@@ -303,7 +303,7 @@ export class GraficosComponent implements OnDestroy {
         labels,
         datasets: [
           {
-            label: '⭐ Estrellas Michelin',
+            label: 'Estrellas Michelin',
             data: michelin,
             borderColor: '#eb445a',
             backgroundColor: '#eb445a22',
@@ -313,7 +313,7 @@ export class GraficosComponent implements OnDestroy {
             pointHoverRadius: 7,
           },
           {
-            label: '☀️ Soles Repsol',
+            label: 'Soles Repsol',
             data: repsol,
             borderColor: '#ffc409',
             backgroundColor: '#ffc40922',

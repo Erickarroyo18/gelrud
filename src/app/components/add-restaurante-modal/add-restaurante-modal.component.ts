@@ -9,6 +9,7 @@ import { RestauranteService } from '../../services/restaurante.service';
   standalone: true,
   imports: [IonicModule, ReactiveFormsModule],
   templateUrl: './add-restaurante-modal.component.html',
+  styleUrl: './add-restaurante-modal.component.scss',
 })
 export class AddRestauranteModalComponent {
 

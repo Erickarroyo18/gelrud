@@ -1,102 +1,173 @@
-.tabla-grid {
-  margin-top: 16px;
-  border-radius: 12px;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
-  border: 1px solid #cccccc;
-  overflow: hidden;
-  padding: 0;
+ion-toolbar {
+  --background: var(--guia-superficie);
+  border-bottom: 1px solid var(--guia-borde);
+}
 
-  .tabla-header {
-    background-color: #3880ff;
-    color: #ffffff;
-    font-weight: 600;
-    font-size: 14px;
+ion-content { --background: var(--guia-fondo); }
 
-    ion-col {
-      padding: 12px 14px;
-      border-right: 1px solid rgba(255, 255, 255, 0.4);
-      white-space: nowrap;
+.cabecera,
+.contenido {
+  max-width: 82rem;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3vw, 2rem);
+}
 
-      &:last-child { border-right: none; }
-    }
+.cabecera,
+.acciones,
+.filtros-activos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+}
 
-    .col-sortable {
-      cursor: pointer;
-      user-select: none;
+.cabecera {
+  justify-content: space-between;
+  padding-block: .75rem;
 
-      &:hover { background-color: rgba(255, 255, 255, 0.15); }
-
-      ion-icon {
-        margin-left: 4px;
-        font-size: 12px;
-        vertical-align: middle;
-      }
-    }
+  ion-title {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: 0;
+    text-align: start;
   }
 
-  .tabla-fila {
-    font-size: 14px;
-    transition: background 0.15s ease;
-    border-top: 1px solid #cccccc;
-
-    &:nth-child(even) { background-color: #f4f4f4; }
-    &:hover { background-color: #dce8ff; }
-
-    ion-col {
-      padding: 10px 14px;
-      border-right: 1px solid #cccccc;
-
-      &:last-child { border-right: none; }
-
-      &.center {
-        text-align: center;
-        white-space: nowrap;
-      }
-
-      &.col-nombre { font-weight: 500; }
-
-      &.col-direccion {
-        white-space: normal;
-        word-break: break-word;
-        line-height: 1.4;
-      }
-
-      &.col-phone { white-space: nowrap; }
-
-      ion-icon {
-        font-size: 18px;
-        vertical-align: middle;
-      }
-    }
+  h1 {
+    margin: 0;
+    color: var(--guia-acento);
+    font-size: clamp(1.2rem, 2.5vw, 1.65rem);
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: normal;
   }
 }
 
+.acciones ion-button {
+  --border-radius: .55rem;
+  --padding-start: .7rem;
+  --padding-end: .7rem;
+  min-height: 44px;
+  margin: 0;
+  font-weight: 600;
+  text-transform: none;
+
+  &:not(.accion-pdf) { --color: var(--guia-acento); }
+  &.accion-pdf { --background: #175c63; --color: #fff; }
+}
+
+.contenido { padding-block: 1.25rem 2rem; }
+
+.aviso,
+.filtros ion-item {
+  --background: var(--guia-superficie);
+  --min-height: 3.25rem;
+  border: 1px solid var(--guia-borde);
+  border-radius: .65rem;
+}
+
+.filtros { padding: .5rem 0 0; }
+.filtros ion-col { padding: .25rem; }
+
 .vista-segment {
-  margin: 12px 0 8px;
-  border-radius: 10px;
+  max-width: 24rem;
+  margin-block-end: .75rem;
+  border: 1px solid var(--guia-borde);
+  border-radius: .65rem;
 
   ion-segment-button {
-    --border-radius: 8px;
-    font-size: 14px;
-    font-weight: 500;
-
-    ion-icon {
-      margin-right: 6px;
-      font-size: 16px;
-    }
+    --background-checked: var(--guia-suave);
+    --color-checked: var(--guia-acento);
+    min-height: 44px;
+    font-weight: 600;
+    text-transform: none;
   }
+}
+
+.filtros-activos { padding: .5rem .25rem 0; }
+
+.filtro-activo {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 44px;
+  padding: .4rem .8rem;
+  border: 1px solid var(--guia-borde);
+  border-radius: 2rem;
+  background: var(--guia-suave);
+  color: var(--guia-acento);
+  text-align: start;
+  cursor: pointer;
+}
+
+.resultados {
+  --background: transparent;
+  --padding-start: .25rem;
+  font-size: .9rem;
+}
+
+.tabla-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--guia-borde);
+  border-radius: .75rem;
+}
+
+.tabla-grid {
+  min-width: 64rem;
+  padding: 0;
+  background: var(--guia-superficie);
+  font-size: .875rem;
+
+  ion-col { padding: .5rem; }
+}
+
+.tabla-header {
+  align-items: center;
+  background: var(--guia-cabecera-tabla);
+  color: #fff;
+  font-weight: 600;
+}
+
+.col-sortable {
+  display: inline-flex;
+  align-items: center;
+  gap: .25rem;
+  min-height: 44px;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+
+  &:hover { text-decoration: underline; }
+  &:focus-visible { outline-color: #fff; }
+}
+
+.tabla-fila {
+  align-items: center;
+  border-top: 1px solid var(--guia-borde);
+
+  &:nth-child(odd),
+  &:hover,
+  &:focus-within { background: var(--guia-suave); }
+
+  ion-col { overflow-wrap: anywhere; }
+  .col-nombre { font-weight: 600; }
+  .col-phone { font-variant-numeric: tabular-nums; }
+  .center { text-align: center; }
 }
 
 .web-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  color: #3880ff;
-  font-size: 20px;
-  transition: transform 0.15s ease, color 0.15s ease;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--guia-acento);
+  font-size: 1.25rem;
+}
 
-  &:hover {
-    color: #2d6fe0;
-    transform: scale(1.2);
-  }
+:where(.filtro-activo, .tabla-scroll, .col-sortable, .web-link):focus-visible {
+  outline: 2px solid var(--guia-acento);
+  outline-offset: 2px;
 }

@@ -65,3 +65,13 @@ En Chromium se descargaron informes con los 591 registros sin filtro, con 182 re
 Firebase no fue accesible en Cloud. Las pruebas de navegador sustituyeron únicamente la lectura remota por los registros del JSON original de la plantilla durante la ejecución. Para comprobar la integración con Firebase desde tu ordenador, sigue los pasos de generación con una cuenta autorizada y verifica el total y los filtros del documento.
 
 [PDF generado desde la aplicación](entrega/informe_restaurantes_2026-12-10.pdf)
+
+## Revisión final de la exportación
+
+| Criterio | Implementación |
+| --- | --- |
+| Obtener la selección y los filtros activos al pulsar **Informe PDF** | [HomePage](src/app/home/home.page.ts) copia `restaurantesFiltrados()`, obtiene las imágenes y pasa filas, imágenes y filtros a `InformeService`. Muestra el aviso de éxito tras iniciar la descarga. |
+| Cuatro gráficos y conversión a PNG Base64 | [GraficosInformeService](src/app/services/graficos-informe.service.ts) prepara las barras verticales por territorio, las líneas de distinciones, las barras horizontales por tipo y el gráfico circular de localidades. Reutiliza el contador y destruye las instancias de Chart.js. |
+| Documento HTML autónomo | [InformeHtmlService](src/app/services/informe-html.service.ts) genera la portada, el resumen de filtros, la tabla, los títulos y las figuras con estilos de impresión propios. |
+| Petición y descarga | [InformeService](src/app/services/informe.service.ts) hace `POST /api/informe` con `responseType: 'blob'`, inicia la descarga con una URL temporal y después la revoca. |
+| PDF A4 | [Servidor Express](server/index.ts) abre una página con Puppeteer, carga el HTML y llama a `page.pdf()` con fondos, márgenes y plantillas de cabecera y pie en `div`. El pie muestra la página actual y el total. |

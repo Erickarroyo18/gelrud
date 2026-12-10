@@ -4,15 +4,16 @@
 }
 
 .sin-datos {
-  border-radius: 8px;
+  border-radius: .65rem;
   margin-top: 16px;
 }
 
 .chart-card {
-  border-radius: 14px;
-  box-shadow: 0 2px 16px rgba(0, 0, 0, 0.10);
+  --background: #fff;
+  border-radius: .75rem;
+  box-shadow: none;
   margin: 8px 0;
-  border: 1px solid rgba(0, 0, 0, 0.06);
+  border: 1px solid var(--guia-borde);
 
   ion-card-content {
     padding: 20px 16px 16px;
@@ -27,4 +28,8 @@
   &.chart-line            { height: 280px; }
   &.chart-horizontal      { height: 320px; }
   &.chart-donut-full      { height: 400px; }
+}
+
+@media (max-width: 599px) {
+  .chart-card ion-card-content { padding-inline: .5rem; }
 }
