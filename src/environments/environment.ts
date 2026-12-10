@@ -1,6 +1,7 @@
+import { isDevMode } from '@angular/core';
 
 export const environment = {
-  production: false,
+  production: !isDevMode(),
   // URL del backend Express+Puppeteer (carpeta /server). En emulador Android
   // usa http://10.0.2.2:3000 en vez de localhost.
   informesApiUrl: 'http://localhost:3000',

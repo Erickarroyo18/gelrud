@@ -29,74 +29,121 @@ export class InformeHtmlService {
     imagenes: Record<string, string>,
     filtros: FiltrosInforme
   ): string {
-    // TODO - Construir un documento HTML autónomo que pueda cargar Puppeteer.
-    // Cada restaurante se convierte en una fila de la tabla. El operador ?? ''
-    // evita escribir "null" o "undefined" si un campo no tiene valor.
-    // Aquí dibujaríamos el tr de cada restaurante, luego la mostraremos en el return
     const filas = restaurantes.map(r => `
-      
+      <tr>
+        <td>${this.escapar(r.documentName)}</td>
+        <td>${this.escapar(r.territory)}</td>
+        <td>${this.escapar(r.locality)}</td>
+        <td>${this.escapar(r.restorationType)}</td>
+        <td>${this.escapar(r.address)}</td>
+        <td class="numero">${this.formatearDistincion(r.michelinStar)}</td>
+        <td class="numero">${this.formatearDistincion(r.repsolSun)}</td>
+      </tr>
     `).join('');
 
-    // TODO - Definir los títulos y recorrer las imágenes Base64 para crear las
-    // figuras que se mostrarán en la sección de gráficos.
-    // Las claves coinciden con las imágenes generadas por Chart.js. Mantener
-    // este contrato permite añadir gráficos sin pasar títulos por separado.
-    // Los nombres coinciden con los nombres que hemos puesto en la variable configuraciones
-    // del método obtenerImagenes, de esta manera sabemos qué título poner a cada gráfica
+    // Las claves coinciden con las que devuelve GraficosInformeService.
     const titulosGraficos: Record<string, string> = {
-      //Título para bar chart vertical
-      
-      //Título para line chart
-      
-      //Título para bar chart horizontal
-      
-      //Título para doughnut chart
-      
+      territorios: 'Restaurantes por territorio',
+      distinciones: 'Distinciones gastronómicas por territorio',
+      tipos: 'Restaurantes por tipo de establecimiento',
+      localidades: 'Diez localidades con más restaurantes',
     };
-    // TODO DONE 
-    // Object.entries() recorre el mapa de imágenes y genera una figura por
-    // cada gráfico, usando la cadena Base64 directamente como src.
-    const graficos = Object.entries(imagenes)
-      .map(([clave, src]) => `
-        <figure class="grafico">
-          <img src="${src}" alt="${titulosGraficos[clave] ?? 'Gráfica del informe'}" />
-          <figcaption>${titulosGraficos[clave] ?? 'Gráfica del informe'}</figcaption>
-        </figure>
-      `)
-      .join('');
+    const graficos = Object.entries(titulosGraficos).map(([clave, titulo]) => {
+      const imagen = imagenes[clave];
+      if (!imagen || !/^data:image\/png;base64,[A-Za-z0-9+/]+=*$/.test(imagen)) {
+        throw new Error(`Falta la imagen PNG de ${titulo}.`);
+      }
+      return `
+        <figure>
+          <img src="${imagen}" alt="${titulo}">
+          <figcaption>${titulo}</figcaption>
+        </figure>`;
+    }).join('');
 
-    // TODO -
-    // Solo se muestran los filtros que tienen contenido; si no hay ninguno,
-    // el PDF indica expresamente que contiene todos los restaurantes. El type
-    // predicate del filter permite que TypeScript trate el resultado como
-    // string[] y no como una mezcla de string y valores falsy.
-    // Primero creamos un array con lo filtros aplicados para después crear resumenFiltros.
-    const filtrosAplicados = [];
-    const resumenFiltros = null;
-    // TODO - Completar los estilos de impresión, portada, filtros, tabla y
-    // sección de gráficos del documento PDF.
-    // La plantilla es un template literal para poder insertar datos dinámicos
-    // sin construir el documento mediante concatenaciones independientes.
-    // El CSS se incluye aquí porque este HTML se renderizará fuera de Angular.
+    const filtrosAplicados: [string, string][] = [
+      ['Búsqueda', filtros.busqueda.trim()],
+      ['Territorios', filtros.territorios.join(', ')],
+      ['Localidades', filtros.localidades.join(', ')],
+    ];
+    const filtrosVisibles = filtrosAplicados.filter(([, valor]) => valor);
+    const resumenFiltros = filtrosVisibles.length
+      ? `<ul>${filtrosVisibles.map(([nombre, valor]) =>
+          `<li><strong>${nombre}:</strong> ${this.escapar(valor)}</li>`).join('')}</ul>`
+      : '<p>Se incluyen todos los restaurantes cargados.</p>';
+    const fecha = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date());
+
     return `
       <!DOCTYPE html>
       <html lang="es">
       <head>
         <meta charset="UTF-8">
+        <title>Informe de restaurantes</title>
         <style>
-          <!-- TODO - Añadir clases para darle estilo a nuestro pdf --> 
+          @page { size: A4; }
+          * { box-sizing: border-box; }
+          body { margin: 0; color: #233344; font: 10pt/1.45 Arial, sans-serif; }
+          h1 { font-size: 30pt; line-height: 1.1; margin: 0 0 8mm; }
+          h2 { font-size: 17pt; margin: 0 0 5mm; break-after: avoid; }
+          .portada { padding: 18mm 12mm; background: #edf4f8; border-top: 3mm solid #215471; overflow-wrap: anywhere; }
+          .subtitulo { margin: 0 0 12mm; color: #215471; font-size: 15pt; }
+          .filtros { margin-top: 12mm; padding-top: 6mm; border-top: 1px solid #b9ccd7; }
+          table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 8.5pt; }
+          thead { display: table-header-group; background: #215471; color: white; }
+          th, td { padding: 2mm; text-align: left; overflow-wrap: anywhere; }
+          th:first-child, th:nth-child(5) { width: 19%; }
+          th:nth-child(n+6) { width: 11%; }
+          td { border-bottom: 1px solid #d5e0e7; }
+          tr:nth-child(even) { background: #edf4f8; }
+          .numero { text-align: center; }
+          .graficos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5mm; }
+          figure { margin: 0; padding: 2mm; border: 1px solid #d5e0e7; }
+          figure img { display: block; width: 100%; height: auto; }
+          figcaption { margin-top: 2mm; color: #215471; font-size: 9pt; font-weight: bold; }
+          @media print {
+            body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+            .portada { break-after: page; }
+            .seccion-graficos { break-before: page; }
+            tr, figure { break-inside: avoid; }
+          }
         </style>
       </head>
       <body>
-      <!-- TODO - Añadir el contenido del PDF
-        -- Añadir texto: Guía Euskadi · Generado el XX/XX/XXXX · XX restaurantes
-        -- resumenFiltros
-        -- filas
-        -- graficos
-        -->
-        
+        <header class="portada">
+          <h1>Informe de restaurantes</h1>
+          <p class="subtitulo">Guía de Restaurantes Euskadi</p>
+          <p>Generado el ${fecha}</p>
+          <p><strong>Total de restaurantes:</strong> ${restaurantes.length}</p>
+          <section class="filtros">
+            <h2>Filtros del informe</h2>
+            ${resumenFiltros}
+          </section>
+        </header>
+        <section>
+          <h2>Restaurantes incluidos</h2>
+          <table>
+            <thead>
+              <tr><th>Restaurante</th><th>Territorio</th><th>Localidad</th><th>Tipo</th><th>Dirección</th><th>Estrellas Michelin</th><th>Soles Repsol</th></tr>
+            </thead>
+            <tbody>${filas}</tbody>
+          </table>
+        </section>
+        <section class="seccion-graficos">
+          <h2>Gráficos del informe</h2>
+          <div class="graficos">${graficos}</div>
+        </section>
       </body>
       </html>
     `;
+  }
+
+  private formatearDistincion(valor: string): number {
+    const cantidad = Number(valor);
+    return Number.isFinite(cantidad) && cantidad > 0 ? cantidad : 0;
+  }
+
+  private escapar(valor: string | null | undefined): string {
+    return String(valor ?? '').replace(/[&<>"']/g, caracter => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+    })[caracter] ?? caracter);
   }
 }

@@ -40,50 +40,36 @@ export class GraficosInformeService {
    * InformeHtmlService al elegir los títulos del PDF.
    */
   obtenerImagenes(restaurantes: Restaurante[]): Record<string, string> {
-    // TODO - Preparar una configuración Chart.js para cada gráfico que se
-    // quiera incluir en el PDF y asociarla a una clave identificativa.
-    // Cada clave identifica una gráfica y también se utiliza en
-    // InformeHtmlService para asignar el título correcto a la imagen dentro
-    // del HTML que imprimirá Puppeteer.
     const configuraciones: Record<string, ChartConfiguration> = {
-      //Bar chart
-      
-      //Line chart
-      
-      //Bar chart
-      
-      //Doughnut chart
-      
+      territorios: this.configuracionTerritorios(restaurantes),
+      distinciones: this.configuracionDistinciones(restaurantes),
+      tipos: this.configuracionTipos(restaurantes),
+      localidades: this.configuracionLocalidades(restaurantes),
     };
     const imagenes: Record<string, string> = {};
 
     // No añadimos los canvas al DOM porque solo necesitamos su contenido
-    // rasterizado (convertir un gráfico en una imagen formada por pixeles). 
+    // rasterizado (convertir un gráfico en una imagen formada por pixeles).
     // Les damos un tamaño fijo para que todas las imágenes tengan
     // una resolución previsible en el PDF. Las opciones responsive y animation
     // están desactivadas para que la captura sea inmediata y reproducible.
     for (const [clave, configuracion] of Object.entries(configuraciones)) {
-      // TODO DONE - Crear un canvas temporal con un tamaño fijo para que el PDF sea
-      // consistente aunque el gráfico no esté visible en la pantalla.
       const canvas = document.createElement('canvas');
       canvas.width = 900;
       canvas.height = 500;
-      // Chart.js puede trabajar directamente con el elemento canvas creado por
-      // el navegador. No es necesario mostrarlo en pantalla al usuario.
-      const chart = new Chart(canvas, configuracion);
+      const contexto = canvas.getContext('2d');
+      if (!contexto) throw new Error('No se pudo crear el canvas del informe.');
 
       try {
-        // TODO - Convertir el canvas a una imagen Base64 y guardarla con su clave.
-        // toBase64Image() transforma el canvas en una URL de datos PNG. Esa
-        // cadena puede viajar dentro del JSON y utilizarse directamente como
-        // atributo src de una etiqueta <img> en el HTML del informe.
-        
+        const chart = new Chart(contexto, configuracion);
+        const { width, height } = chart.chartArea;
+        const imagen = chart.toBase64Image('image/png');
+        if (width <= 0 || height <= 0 || !imagen.startsWith('data:image/png;base64,')) {
+          throw new Error(`No se pudo dibujar la gráfica de ${clave}.`);
+        }
+        imagenes[clave] = imagen;
       } finally {
-        // TODO DONE - Destruir siempre la instancia Chart para liberar recursos.
-        // Es obligatorio liberar la instancia para eliminar listeners y memoria
-        // aunque una gráfica concreta falle al exportarse. El bloque finally
-        // garantiza la limpieza tanto en caso de éxito como de excepción.
-        chart.destroy();
+        Chart.getChart(canvas)?.destroy();
       }
     }
 
@@ -91,7 +77,6 @@ export class GraficosInformeService {
   }
 
   private configuracionTerritorios(data: Restaurante[]): ChartConfiguration<'bar'> {
-    // TODO - Agrupar los restaurantes por territorio y crear el gráfico de barras.
     // contar() agrupa y ordena de mayor a menor. Después, cada tupla se separa
     // en etiquetas (territorios) y valores (número de restaurantes), que es la
     // estructura que Chart.js necesita para un gráfico de barras.
@@ -102,12 +87,10 @@ export class GraficosInformeService {
     return {
       type: 'bar',
       data: {
-        // TODO - Para labels, recogeremos solo el primer valor string y haremos uso de un map para crear un objeto como ['Araba', 'Bizkaia', 'Gipuzkoa']
-        labels: [],
+        labels: valores.map(([etiqueta]) => etiqueta),
         datasets: [{
           label: 'Restaurantes',
-          // TODO - Para data, recogeremos solo el segundo valor number y haremos uso de un map para crear un objeto como [5, 10, 20]
-          data: [],
+          data: valores.map(([, cantidad]) => cantidad),
           backgroundColor: valores.map((_, index) => `${this.colors[index % this.colors.length]}bb`),
           borderColor: valores.map((_, index) => this.colors[index % this.colors.length]),
           borderWidth: 2,
@@ -116,13 +99,11 @@ export class GraficosInformeService {
         }],
       },
 
-      // TODO - Para options haremos uso del método opcionesConEjes, para mostrar las barras en eje x o y
-      options: {},
+      options: this.opcionesConEjes('Restaurantes por territorio', 'y'),
     };
   }
 
   private configuracionDistinciones(data: Restaurante[]): ChartConfiguration<'line'> {
-    // TODO - Acumular estrellas Michelin y soles Repsol por territorio para
     // construir el gráfico de líneas.
     // En esta gráfica hay dos valores por territorio. Por eso usamos un Map
     // cuyo valor es un objeto acumulador, en lugar del contador simple de las
@@ -136,47 +117,44 @@ export class GraficosInformeService {
       //DONE - Si el territorio existe coge los valores michelin y repsol de ese territorio
       // valores será del tipo ---> valores: { michelin: number; repsol: number; }
       const valores = porTerritorio.get(territorio) ?? { michelin: 0, repsol: 0 };
-      // Los datos pueden llegar como texto desde el JSON. Number() los convierte para poder sumarlos y || 0 evita introducir NaN.
-      // TODO - Actualizar las estrellas michelin y respol con los valores del restaurante actual
-      
-      // TODO - Realizar el set en porTerritorio. Mediante set, si existe un elemento con la misma key, se actualiza su valor.
-
+      valores.michelin += this.cantidadDistinciones(restaurante.michelinStar);
+      valores.repsol += this.cantidadDistinciones(restaurante.repsolSun);
+      porTerritorio.set(territorio, valores);
     });
 
-    // Se omiten territorios sin estrellas ni soles para evitar series vacías y
-    // conseguir que el gráfico solo muestre categorías con información útil.
     const valores = [...porTerritorio.entries()]
-      .filter(([, cantidad]) => cantidad.michelin > 0 || cantidad.repsol > 0)
       .sort(([territorioA], [territorioB]) => territorioA.localeCompare(territorioB));
 
-    // TODO - Crear gráfica de tipo line
     return {
       type: 'line',
       data: {
-        // TODO - Para labels, recogeremos solo el primer valor string y haremos uso de un map para crear un objeto como ['Araba', 'Bizkaia', 'Gipuzkoa']
-        labels: [],
-        // TODO - Necesitamos dos datasets, uno para michelin y otro para repsol
-        // Añadir a cada uno un borderColor, backgroundColor, fill, tension y pointRadius
+        labels: valores.map(([territorio]) => territorio),
         datasets: [
-          //{ },
-          //{ },
+          {
+            label: 'Estrellas Michelin',
+            data: valores.map(([, cantidad]) => cantidad.michelin),
+            borderColor: '#af253d', backgroundColor: '#af253d', fill: false, tension: 0.2, pointRadius: 5,
+          },
+          {
+            label: 'Soles Repsol',
+            data: valores.map(([, cantidad]) => cantidad.repsol),
+            borderColor: '#2167ad', backgroundColor: '#2167ad', fill: false, tension: 0.2, pointRadius: 5,
+          },
         ],
       },
       options: {
         responsive: false,
         animation: false,
-        /* TODO - En el apartado plugins:
-         * ---> añadir una leyenda en la parte de arriba
-         * ---> añadir un title con text 'Distinciones gastronómicas por territorio', con font darle un size y weight bold y con color un color
-         */
-        plugins: { },
-        scales: { y: { beginAtZero: true, ticks: { stepSize: 1, color: '#555' } }, x: { ticks: { color: '#555' }, grid: { display: false } } },
+        plugins: {
+          legend: { position: 'top', labels: { font: { size: 22 } } },
+          title: { display: true, text: 'Distinciones gastronómicas por territorio', font: { size: 23, weight: 'bold' }, color: '#333' },
+        },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0, maxTicksLimit: 7, color: '#555', font: { size: 22 } } }, x: { ticks: { color: '#555', font: { size: 21 } }, grid: { display: false } } },
       },
     };
   }
 
   private configuracionTipos(data: Restaurante[]): ChartConfiguration<'bar'> {
-    // TODO - Agrupar por tipo de establecimiento y configurar las barras.
     // Se reutiliza la misma función de conteo, cambiando únicamente la
     // propiedad del restaurante que se utiliza como categoría.
 
@@ -185,15 +163,13 @@ export class GraficosInformeService {
     return {
       type: 'bar',
       data: {
-        // TODO - Para labels, recogeremos solo el primer valor string y haremos uso de un map para crear un objeto como ['Araba', 'Bizkaia', 'Gipuzkoa']
-        labels: [],
-        datasets: [{ 
-          label: 'Restaurantes', 
-          // TODO - Para data, recogeremos solo el segundo valor number y haremos uso de un map para crear un objeto como [5, 10, 20]
-          data: [], 
-          backgroundColor: valores.map((_, index) => `${this.colors[index % this.colors.length]}bb`), 
-          borderColor: valores.map((_, index) => this.colors[index % this.colors.length]), 
-          borderWidth: 2, 
+        labels: valores.map(([etiqueta]) => etiqueta),
+        datasets: [{
+          label: 'Restaurantes',
+          data: valores.map(([, cantidad]) => cantidad),
+          backgroundColor: valores.map((_, index) => `${this.colors[index % this.colors.length]}bb`),
+          borderColor: valores.map((_, index) => this.colors[index % this.colors.length]),
+          borderWidth: 2,
           borderRadius: 6 }],
       },
       options: this.opcionesConEjes('Restaurantes por tipo de establecimiento', 'x', 'y'),
@@ -201,35 +177,35 @@ export class GraficosInformeService {
   }
 
   private configuracionLocalidades(data: Restaurante[]): ChartConfiguration<'doughnut'> {
-    // TODO - Obtener las localidades con más restaurantes y crear el gráfico donut.
     // contar() ya devuelve las localidades ordenadas de mayor a menor; por eso
     // slice(0, 10) conserva las diez primeras y evita un donut ilegible.
     const valores = this.contar(data, restaurante => restaurante.locality?.trim() || 'Desconocida').slice(0, 10);
     return {
       type: 'doughnut',
       data: {
-        // TODO - Para labels, recogeremos solo el primer valor string y haremos uso de un map para crear un objeto como ['Araba', 'Bizkaia', 'Gipuzkoa']
-        labels: [],
-        datasets: [{ 
-          // TODO - Para data, recogeremos solo el segundo valor number y haremos uso de un map para crear un objeto como [5, 10, 20]
-          data: [], 
-          backgroundColor: valores.map((_, index) => `${this.colors[index % this.colors.length]}bb`), 
-          borderColor: valores.map((_, index) => this.colors[index % this.colors.length]), 
-          borderWidth: 2, 
+        labels: valores.map(([etiqueta]) => etiqueta),
+        datasets: [{
+          data: valores.map(([, cantidad]) => cantidad),
+          backgroundColor: valores.map((_, index) => `${this.colors[index % this.colors.length]}bb`),
+          borderColor: valores.map((_, index) => this.colors[index % this.colors.length]),
+          borderWidth: 2,
           hoverOffset: 10 }],
       },
-      options: { 
-        responsive: false, 
+      options: {
+        responsive: false,
         animation: false,
-        /* TODO - En el apartado plugins:
-         * ---> añadir una leyenda en la parte de la derecha y mediante labels configurar el padding, usePointStyle, font y color
-         * ---> añadir un title con text 'Distinciones gastronómicas por territorio', con font darle un size y weight bold y con color un color
-         */ 
-        plugins: { 
-          
-        } 
+        plugins: {
+          legend: { position: 'right', labels: { padding: 14, usePointStyle: true, font: { size: 22 }, color: '#333' } },
+          title: { display: true, text: 'Diez localidades con más restaurantes', font: { size: 23, weight: 'bold' }, color: '#333' },
+        },
       },
     };
+  }
+
+  // Los datos importados pueden traer las distinciones como texto.
+  private cantidadDistinciones(valor: string): number {
+    const cantidad = Number(valor);
+    return Number.isFinite(cantidad) && cantidad > 0 ? cantidad : 0;
   }
 
   private contar(data: Restaurante[], obtenerClave: (restaurante: Restaurante) => string): [string, number][] {
@@ -247,17 +223,16 @@ export class GraficosInformeService {
   }
 
   private opcionesConEjes(titulo: string, ejeValores: 'x' | 'y', ejeCategorias: 'x' | 'y' = 'x') {
-    // TODO - Configurar ejes, orientación, título y opciones comunes de Chart.js.
     // Las barras verticales usan y como eje de valores. Las horizontales usan
     // x; al cambiar indexAxis a y, Chart.js intercambia la orientación.
     return {
       responsive: false as const,
       animation: false as const,
       indexAxis: ejeValores === 'x' ? 'y' as const : 'x' as const,
-      plugins: { legend: { display: false }, title: { display: true, text: titulo, font: { size: 18, weight: 'bold' as const }, color: '#333' } },
+      plugins: { legend: { display: false }, title: { display: true, text: titulo, font: { size: 23, weight: 'bold' as const }, color: '#333' } },
       scales: {
-        [ejeValores]: { beginAtZero: true, ticks: { stepSize: 1, color: '#555' }, grid: { color: 'rgba(0,0,0,0.06)' } },
-        [ejeCategorias]: { ticks: { color: '#555' }, grid: { display: false } },
+        [ejeValores]: { beginAtZero: true, title: { display: true, text: 'Número de restaurantes', font: { size: 20 } }, ticks: { precision: 0, maxTicksLimit: 7, color: '#555', font: { size: 22 } }, grid: { color: 'rgba(0,0,0,0.06)' } },
+        [ejeCategorias]: { ticks: { color: '#555', font: { size: 21 } }, grid: { display: false } },
       },
     };
   }

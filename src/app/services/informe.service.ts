@@ -46,12 +46,13 @@ export class InformeService {
     // quede mezclado con el marcado y el CSS del informe.
     const html = this.informeHtmlService.construirHTML(restaurantes, imagenesGraficos, filtros);
 
-    // TODO - Enviar el HTML mediante POST a su api correspondiente y solicitar responseType blob.
-    // El servidor recibe el HTML dentro de JSON, ejecuta Puppeteer y devuelve
-    // una respuesta cuyo cuerpo son los bytes del PDF.
+    const url = environment.informesApiUrl.replace(/\/+$/, '');
     const blob = await firstValueFrom(
-      this.http.post(``, { html }, { responseType: 'blob' })
+      this.http.post(`${url}/api/informe`, { html }, { responseType: 'blob' })
     );
+    if (blob.type !== 'application/pdf' || await blob.slice(0, 5).text() !== '%PDF-') {
+      throw new Error('El servidor no devolvió un PDF válido.');
+    }
 
     // TODO DONE- Descargar el Blob recibido con un nombre de archivo identificable.
     // El nombre incluye la fecha para que los informes descargados sean fáciles
@@ -64,8 +65,6 @@ export class InformeService {
   // de nuevo a ningún sitio. La URL se revoca después del clic, cuando el
   // navegador ya ha leído el contenido.
   private descargarBlob(blob: Blob, nombreArchivo: string): void {
-    // TODO - Crear una URL temporal, añadir un enlace al DOM, iniciar la descarga
-    // y revocar la URL después de que el navegador la haya utilizado.
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
