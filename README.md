@@ -1,10 +1,44 @@
 # DI04_TE01_2627 · Informes de restaurantes
 
-La aplicación Ionic permite cargar restaurantes de Euskadi, buscarlos, filtrarlos y ordenarlos. El botón **Informe PDF** exporta las filas de la selección actual con una portada, una tabla y cuatro gráficos. Funciona desde las vistas **Tabla** y **Gráficos**.
+Aplicación Ionic para cargar restaurantes de Euskadi, buscarlos, filtrarlos y ordenarlos. Incluye la exportación de la selección actual a un informe PDF con portada, tabla de datos y cuatro gráficos.
 
-## Instalación y arranque
+## Tabla de contenidos
 
-Se probó con Node.js 24, npm 11 y Chromium 156. El frontend usa Angular 20, Ionic 8, Firebase y Chart.js 4. El servidor usa TypeScript, Express y Puppeteer 24.
+- [Características](#características)
+- [Tecnologías](#tecnologías)
+- [Requisitos previos](#requisitos-previos)
+- [Instalación](#instalación)
+- [Configuración](#configuración)
+- [Uso](#uso)
+- [Arquitectura](#arquitectura)
+- [Pruebas](#pruebas)
+- [Limitaciones conocidas](#limitaciones-conocidas)
+
+## Características
+
+- Carga de restaurantes desde Cloud Firestore.
+- Búsqueda por texto, filtrado por territorio y localidad, y ordenación por columnas.
+- Exportación a PDF desde las vistas **Tabla** y **Gráficos**.
+- Informe en formato A4 con portada, resumen de filtros, tabla, cuatro gráficos, cabecera y numeración de páginas.
+- Descarga automática del archivo `informe_restaurantes_AAAA-MM-DD.pdf`.
+
+## Tecnologías
+
+| Capa | Tecnologías |
+| --- | --- |
+| Frontend | Angular 20, Ionic 8, Chart.js 4 |
+| Backend | Node.js, TypeScript, Express, Puppeteer 24 |
+| Servicios | Firebase Authentication, Cloud Firestore |
+
+Entorno de desarrollo verificado: Node.js 24, npm 11 y Chromium 156.
+
+## Requisitos previos
+
+- Node.js 24 y npm 11.
+- Un proyecto de Firebase con Authentication (correo y contraseña) y Cloud Firestore.
+- Chromium, descargado por Puppeteer o instalado en el sistema.
+
+## Instalación
 
 Desde la raíz del proyecto:
 
@@ -13,38 +47,87 @@ npm ci
 npm ci --prefix server
 ```
 
-En una terminal, inicia el servidor de informes en el puerto 3000:
+Para evitar la descarga de Chromium por parte de Puppeteer en Linux, se puede utilizar el navegador del sistema:
 
 ```bash
-cd server
-npm start
+PUPPETEER_SKIP_DOWNLOAD=true npm ci --prefix server
 ```
 
-Si utilizas un Chromium instalado en Linux, puedes evitar la descarga de Puppeteer con `PUPPETEER_SKIP_DOWNLOAD=true npm ci --prefix server` desde la raíz. Después, ejecuta `PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium npm start` desde `server/`. En Codex Cloud se usó el Chromium del sistema y la ejecución aprobada de los comandos de navegador para conservar el sandbox de Chromium.
+## Configuración
 
-En otra terminal, desde la raíz, inicia Angular y abre `http://localhost:4200/home`:
+### API del servidor
 
-```bash
-npm start
-```
-
-La URL base de la API se configura en `src/environments/environment.ts`. Si cambias el puerto del servidor con `PORT`, actualiza también esa URL.
+La URL base de la API se define en `src/environments/environment.ts`. Si se modifica el puerto del servidor mediante la variable `PORT`, es necesario actualizar también esta URL.
 
 ### Firebase
 
-La aplicación utiliza Firebase Authentication con correo y contraseña y consulta la colección `restaurantesColeccion` en Cloud Firestore. Para usar otro proyecto, configura su aplicación web en `src/environments/environment.ts` y usa una cuenta de prueba autorizada según las reglas de ese proyecto. Mantén las credenciales privadas fuera del control de versiones. En Cloud, la red debe permitir `identitytoolkit.googleapis.com`, `securetoken.googleapis.com` y `firestore.googleapis.com`.
+1. Registrar una aplicación web en el proyecto de Firebase.
+2. Incluir su configuración en `src/environments/environment.ts`.
+3. Utilizar una cuenta de prueba autorizada por las reglas del proyecto.
 
-## Generación del informe
+La aplicación consulta la colección `restaurantesColeccion`. Las credenciales no deben incluirse en el control de versiones.
 
-1. Pulsa **Cargar** para leer los restaurantes de Firestore.
-2. Aplica la búsqueda y los filtros de territorio o localidad que quieras. Ordena la tabla pulsando sus encabezados.
-3. Pulsa **Informe PDF**. Al terminar, la aplicación descarga `informe_restaurantes_AAAA-MM-DD.pdf` y muestra un aviso.
+Si el entorno restringe el tráfico de red, se debe permitir el acceso a:
 
-`HomePage` toma una copia de las filas filtradas y ordenadas junto con los filtros activos. `RestauranteService` conserva el acceso a Firestore. `GraficosInformeService` dibuja los cuatro gráficos en canvas temporales, los convierte a PNG Base64 y libera las instancias de Chart.js. `InformeHtmlService` escapa los valores dinámicos y compone el HTML con sus estilos de impresión. `InformeService` envía el HTML a `POST /api/informe`, valida el PDF y descarga el Blob.
+- `identitytoolkit.googleapis.com`
+- `securetoken.googleapis.com`
+- `firestore.googleapis.com`
 
-Express reutiliza un Chromium, abre una página por petición y la cierra al terminar. Puppeteer genera páginas A4 con cabecera y numeración. La página de impresión ejecuta el HTML con JavaScript deshabilitado y admite imágenes PNG embebidas.
+## Uso
 
-## Comprobaciones
+### Arranque
+
+1. Iniciar el servidor de informes (puerto 3000 por defecto):
+
+   ```bash
+   cd server
+   npm start
+   ```
+
+   Con un Chromium instalado en el sistema:
+
+   ```bash
+   PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium npm start
+   ```
+
+2. En otra terminal, desde la raíz, iniciar Angular:
+
+   ```bash
+   npm start
+   ```
+
+3. Abrir `http://localhost:4200/home`.
+
+### Generación del informe
+
+1. Pulsar **Cargar** para obtener los restaurantes de Firestore.
+2. Aplicar la búsqueda y los filtros de territorio o localidad. Ordenar pulsando los encabezados de la tabla.
+3. Pulsar **Informe PDF**. Al finalizar, se descarga el archivo y se muestra un aviso de confirmación.
+
+Ejemplo de resultado: [informe_restaurantes_2026-12-10.pdf](entrega/informe_restaurantes_2026-12-10.pdf).
+
+## Arquitectura
+
+Al pulsar **Informe PDF**, `HomePage` copia las filas filtradas y ordenadas (`restaurantesFiltrados()`), obtiene las imágenes de los gráficos y delega la exportación en `InformeService`.
+
+| Componente | Responsabilidad |
+| --- | --- |
+| [`HomePage`](src/app/home/home.page.ts) | Recoge la selección y los filtros activos, solicita los gráficos y muestra el aviso de éxito al iniciarse la descarga. |
+| [`RestauranteService`](src/app/services/restaurante.service.ts) | Acceso a Firestore. |
+| [`GraficosInformeService`](src/app/services/graficos-informe.service.ts) | Genera cuatro gráficos en canvas temporales (barras verticales por territorio, líneas de distinciones, barras horizontales por tipo y circular por localidades), los convierte a PNG en Base64 y libera las instancias de Chart.js. |
+| [`InformeHtmlService`](src/app/services/informe-html.service.ts) | Escapa los valores dinámicos y compone el HTML autónomo con portada, resumen de filtros, tabla, títulos, figuras y estilos de impresión. |
+| [`InformeService`](src/app/services/informe.service.ts) | Envía el HTML mediante `POST /api/informe` con `responseType: 'blob'`, valida el PDF recibido y lo descarga con una URL temporal que posteriormente se revoca. |
+| [Servidor Express](server/index.ts) | Reutiliza una instancia de Chromium y abre una página por petición, que cierra al terminar. Carga el HTML con JavaScript deshabilitado y genera el PDF A4 con `page.pdf()`, incluyendo fondos, márgenes, cabecera y pie con página actual y total. |
+
+### API
+
+`POST /api/informe`
+
+- **Cuerpo:** JSON con el campo `html` (cadena no vacía).
+- **Respuesta correcta:** PDF (`application/pdf`).
+- **Error:** `400` si `html` falta, es nulo, no es una cadena o está en blanco.
+
+## Pruebas
 
 ```bash
 npm run build
@@ -52,26 +135,29 @@ npm test -- --watch=false --browsers=ChromeHeadless --progress=false
 npm run typecheck --prefix server
 ```
 
-Si Karma requiere la ruta del navegador, añade `CHROME_BIN=/usr/bin/chromium` al comando de pruebas. Para comprobar la validación del servidor en ejecución:
+Si Karma no localiza el navegador, definir `CHROME_BIN`:
+
+```bash
+CHROME_BIN=/usr/bin/chromium npm test -- --watch=false --browsers=ChromeHeadless --progress=false
+```
+
+Validación manual del servidor en ejecución:
 
 ```bash
 curl -i -H 'Content-Type: application/json' --data '{}' http://localhost:3000/api/informe
 ```
 
-La compilación de producción y la comprobación de tipos del servidor pasaron. Karma ejecutó tres pruebas con éxito. Express respondió con HTTP 400 para un campo `html` ausente, nulo, numérico o en blanco.
+### Resultados de la verificación
 
-En Chromium se descargaron informes con los 591 registros sin filtro, con 182 registros de Bizkaia ordenados por nombre descendente y con 3 registros de Bilbao al buscar «serantes». Se comprobó la descarga desde ambas vistas, los cuatro PNG, los recuentos, las distinciones y la numeración de las 29 páginas del informe completo. También se verificaron las exportaciones consecutivas, la lista vacía y el aviso al simular una conexión rechazada.
+- La compilación de producción y la comprobación de tipos del servidor finalizan sin errores.
+- Karma ejecuta tres pruebas con resultado satisfactorio.
+- Express responde con HTTP 400 ante un campo `html` ausente, nulo, numérico o en blanco.
+- Se generaron informes con 591 registros sin filtrar, con 182 registros de Bizkaia ordenados por nombre descendente y con 3 registros de Bilbao al buscar «serantes».
+- Se verificó la descarga desde ambas vistas, los cuatro PNG, los recuentos, las distinciones y la numeración de las 29 páginas del informe completo.
+- Se comprobaron exportaciones consecutivas, el comportamiento con lista vacía y el aviso ante una conexión rechazada.
 
-Firebase no fue accesible en Cloud. Las pruebas de navegador sustituyeron únicamente la lectura remota por los registros del JSON original de la plantilla durante la ejecución. Para comprobar la integración con Firebase desde tu ordenador, sigue los pasos de generación con una cuenta autorizada y verifica el total y los filtros del documento.
+## Limitaciones conocidas
 
-[PDF generado desde la aplicación](entrega/informe_restaurantes_2026-12-10.pdf)
+La verificación en navegador se realizó sin acceso a Firebase: la lectura remota se sustituyó por los registros del JSON original de la plantilla. El resto del flujo (gráficos, HTML, servidor y PDF) se ejecutó sin modificaciones.
 
-## Revisión final de la exportación
-
-| Criterio | Implementación |
-| --- | --- |
-| Obtener la selección y los filtros activos al pulsar **Informe PDF** | [HomePage](src/app/home/home.page.ts) copia `restaurantesFiltrados()`, obtiene las imágenes y pasa filas, imágenes y filtros a `InformeService`. Muestra el aviso de éxito tras iniciar la descarga. |
-| Cuatro gráficos y conversión a PNG Base64 | [GraficosInformeService](src/app/services/graficos-informe.service.ts) prepara las barras verticales por territorio, las líneas de distinciones, las barras horizontales por tipo y el gráfico circular de localidades. Reutiliza el contador y destruye las instancias de Chart.js. |
-| Documento HTML autónomo | [InformeHtmlService](src/app/services/informe-html.service.ts) genera la portada, el resumen de filtros, la tabla, los títulos y las figuras con estilos de impresión propios. |
-| Petición y descarga | [InformeService](src/app/services/informe.service.ts) hace `POST /api/informe` con `responseType: 'blob'`, inicia la descarga con una URL temporal y después la revoca. |
-| PDF A4 | [Servidor Express](server/index.ts) abre una página con Puppeteer, carga el HTML y llama a `page.pdf()` con fondos, márgenes y plantillas de cabecera y pie en `div`. El pie muestra la página actual y el total. |
+Para validar la integración real, seguir los pasos de [generación del informe](#generación-del-informe) con una cuenta autorizada y comprobar que el total y los filtros del documento coinciden con los mostrados en la aplicación.
